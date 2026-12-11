@@ -1,6 +1,7 @@
 package com.ejemplo.msproducto.service.impl;
 
 import com.ejemplo.msproducto.entity.Producto;
+import com.ejemplo.msproducto.feign.CategoriaFeign;
 import com.ejemplo.msproducto.repository.ProductoRepository;
 import com.ejemplo.msproducto.service.ProductoService;
 import lombok.RequiredArgsConstructor;
@@ -12,16 +13,24 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class ProductoServiceImpl implements ProductoService {
+
     private final ProductoRepository productoRepository;
+    private final CategoriaFeign categoriaFeign;
 
     @Override
     public List<Producto> listar() {
-        return productoRepository.findAll();
+        List<Producto> productos = productoRepository.findAll();
+        productos.forEach(p ->
+                p.setCategoria(categoriaFeign.buscarPorId(p.getCategoriaId())));
+        return productos;
     }
 
     @Override
     public Optional<Producto> buscarPorId(Integer id) {
-        return productoRepository.findById(id);
+        return productoRepository.findById(id).map(p -> {
+            p.setCategoria(categoriaFeign.buscarPorId(p.getCategoriaId()));
+            return p;
+        });
     }
 
     @Override
