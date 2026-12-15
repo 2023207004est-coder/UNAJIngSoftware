@@ -1,0 +1,179 @@
+<div class="page-head">
+  <div>
+    <h1>Ventas</h1>
+    <p>Registrar ventas a clientes · persistencia NoSQL en <strong>MongoDB</strong> (ms-venta) con orquestación a inventario y caja.</p>
+  </div>
+  <span class="chip-info">💰 Ventas de hoy: S/ {{ ventasHoy() | number:'1.2-2' }}</span>
+</div>
+
+<section class="card mb">
+  <h2>Nueva venta <span>al registrar: descuenta el inventario y aumenta la caja</span></h2>
+  <form [formGroup]="form" (ngSubmit)="registrar()" novalidate>
+    <div class="row-2" style="max-width:720px">
+      <label class="field">
+        Cliente
+        <select formControlName="clienteId">
+          <option [ngValue]="0" disabled>Seleccione un cliente…</option>
+          @for (c of clientes(); track c.id) {
+            <option [ngValue]="c.id">{{ c.nombre }} — {{ c.documento }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Método de pago
+        <select formControlName="metodoPago">
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="TARJETA">Tarjeta</option>
+          <option value="TRANSFERENCIA">Transferencia</option>
+          <option value="YAPE">Yape / Plin</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="table-wrap mt">
+      <table>
+        <thead>
+          <tr>
+            <th style="min-width:250px">Producto</th>
+            <th style="width:140px">Stock</th>
+            <th style="width:110px">Cantidad</th>
+            <th style="width:150px">Precio unit. (S/)</th>
+            <th class="num" style="width:120px">Subtotal</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of lineas(); track $index; let i = $index) {
+            <tr>
+              <td>
+                <select
+                  [value]="l.productoId"
+                  (change)="cambiarProducto(i, $any($event.target).value)"
+                  style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit">
+                  <option value="0" disabled>Seleccione un producto…</option>
+                  @for (p of productos(); track p.id) {
+                    <option [value]="p.id">
+                      {{ p.nombre }} — S/ {{ p.precio | number:'1.2-2' }} (stock {{ stockDe(p.id!) ?? 0 }})
+                    </option>
+                  }
+                </select>
+              </td>
+              <td>
+                @if (l.productoId > 0) {
+                  <span
+                    class="badge"
+                    [class.ok]="(stockDe(l.productoId) ?? 0) > 5"
+                    [class.warn]="(stockDe(l.productoId) ?? 0) > 0 && (stockDe(l.productoId) ?? 0) <= 5"
+                    [class.bad]="(stockDe(l.productoId) ?? 0) === 0">
+                    {{ stockDe(l.productoId) ?? 0 }} disponibles
+                  </span>
+                } @else {
+                  <span class="hint">—</span>
+                }
+              </td>
+              <td>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  [value]="l.cantidad"
+                  (input)="cambiarCantidad(i, $any($event.target).value)"
+                  style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit">
+              </td>
+              <td>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [value]="l.precioUnitario"
+                  (input)="cambiarPrecio(i, $any($event.target).value)"
+                  style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit">
+              </td>
+              <td class="num">S/ {{ subtotal(l) | number:'1.2-2' }}</td>
+              <td>
+                <button class="btn peligro sm" type="button" title="Quitar" (click)="quitarLinea(i)">✕</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="toolbar mt" style="margin-bottom:0">
+      <button class="btn secundario" type="button" (click)="agregarLinea()">+ Agregar producto</button>
+      <div class="grow"></div>
+      <div class="totales" style="padding:0">
+        <div>
+          <div class="label">Total de la venta</div>
+          <div class="total">S/ {{ total() | number:'1.2-2' }}</div>
+        </div>
+      </div>
+      <button class="btn grad" type="submit" [disabled]="guardando()">
+        {{ guardando() ? 'Registrando…' : 'Registrar venta' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Historial de ventas <span>{{ ventas().length }} registros</span></h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Cliente</th>
+          <th>Productos</th>
+          <th>Pago</th>
+          <th class="num">Total</th>
+          <th>Estado</th>
+          <th>Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (v of ventas(); track v.id) {
+          <tr>
+            <td class="mono">
+              {{ fecha(v.fecha) }}
+              <div class="hint">V-{{ v.id }}</div>
+            </td>
+            <td><strong>{{ v.clienteNombre }}</strong></td>
+            <td>
+              <div class="cellprod">
+                @if (v.detalles?.length) {
+                  <div class="thumb sm"><img [src]="imagen(v.detalles[0].productoId)" alt=""></div>
+                  <div>
+                    {{ v.detalles[0].nombreProducto }}
+                    <small>{{ v.detalles.length }} ítem(s)</small>
+                  </div>
+                }
+              </div>
+            </td>
+            <td><span class="badge info">{{ v.metodoPago }}</span></td>
+            <td class="num"><strong>S/ {{ v.total | number:'1.2-2' }}</strong></td>
+            <td><span class="badge ok">{{ v.estado }}</span></td>
+            <td>
+              <details>
+                <summary>Ver ítems</summary>
+                <div class="detalle-mini">
+                  @for (d of v.detalles; track d.productoId) {
+                    <div>
+                      <span>{{ d.cantidad }} × {{ d.nombreProducto }}</span>
+                      <span>S/ {{ d.subtotal | number:'1.2-2' }}</span>
+                    </div>
+                  }
+                </div>
+              </details>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7">
+              <div class="empty"><span class="big">💰</span>Sin ventas registradas todavía.</div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

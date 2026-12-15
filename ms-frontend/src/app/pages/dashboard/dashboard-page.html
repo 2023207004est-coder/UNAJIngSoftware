@@ -1,0 +1,170 @@
+<section class="hero">
+  <div class="txt">
+    <h1>Hola, Administrador 👋</h1>
+    <p>Este es el resumen de tu negocio hoy. Ventas, compras, inventario y caja en un solo panel, con microservicios y persistencia políglota.</p>
+    <div class="chips">
+      <span class="chip">🏦 Caja: S/ {{ saldo().saldo | number:'1.2-2' }}</span>
+      <span class="chip">🧾 {{ ventasHoyCount() }} {{ ventasHoyCount() === 1 ? 'venta' : 'ventas' }} hoy</span>
+      <span class="chip">🛒 {{ comprasHoyCount() }} {{ comprasHoyCount() === 1 ? 'compra' : 'compras' }} hoy</span>
+    </div>
+  </div>
+  <div class="art">
+    <div class="tile"><img src="img/refrigeradora.jpg" alt="Refrigeradora"></div>
+    <div class="tile"><img src="img/televisor.jpg" alt="Televisor"></div>
+    <div class="tile"><img src="img/licuadora.jpg" alt="Licuadora"></div>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="kpi blue">
+    <div class="label">Ventas del día <span class="dot">💰</span></div>
+    <div class="value">S/ {{ ventasHoyTotal() | number:'1.2-2' }}</div>
+    <div class="sub">{{ ventasHoyCount() === 1 ? '1 venta registrada hoy' : ventasHoyCount() + ' ventas registradas hoy' }}</div>
+  </div>
+  <div class="kpi amber">
+    <div class="label">Compras del mes <span class="dot">🛒</span></div>
+    <div class="value">S/ {{ comprasMesTotal() | number:'1.2-2' }}</div>
+    <div class="sub">egresos por abastecimiento</div>
+  </div>
+  <div class="kpi green">
+    <div class="label">Saldo en caja <span class="dot">🏦</span></div>
+    <div class="value">S/ {{ saldo().saldo | number:'1.2-2' }}</div>
+    <div class="sub">MariaDB · ms-caja</div>
+  </div>
+  <div class="kpi red">
+    <div class="label">Stock bajo <span class="dot">⚠️</span></div>
+    <div class="value">{{ stockBajo() }}</div>
+    <div class="sub">productos por reponer</div>
+  </div>
+</section>
+
+<div class="grid2">
+  <div class="col">
+    <div class="card">
+      <h2>Ventas vs Compras <span>últimos 7 días</span></h2>
+      <svg viewBox="0 0 640 190" width="100%" height="190" role="img" aria-label="Gráfico de ventas vs compras">
+        <line x1="30" y1="160" x2="620" y2="160" stroke="#e2e8f0"/>
+        <line x1="30" y1="110" x2="620" y2="110" stroke="#f1f5f9"/>
+        <line x1="30" y1="60" x2="620" y2="60" stroke="#f1f5f9"/>
+        @for (d of dias(); track d.etiqueta; let i = $index) {
+          <rect [attr.x]="48 + i * 84" [attr.y]="160 - d.alturaVentas" width="26" [attr.height]="d.alturaVentas" rx="4" fill="#2563eb"/>
+          <rect [attr.x]="78 + i * 84" [attr.y]="160 - d.alturaCompras" width="26" [attr.height]="d.alturaCompras" rx="4" fill="#f59e0b"/>
+          <text [attr.x]="76 + i * 84" y="178" fill="#64748b" font-size="11" text-anchor="middle">{{ d.etiqueta }}</text>
+        }
+      </svg>
+      <div class="legend">
+        <span><i style="background:#2563eb"></i>Ventas</span>
+        <span><i style="background:#f59e0b"></i>Compras</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Productos del catálogo <span>con imágenes reales</span></h2>
+      <div class="prods">
+        @for (p of topProductos(); track p.id) {
+          <a class="prod" routerLink="/productos">
+            <div class="thumb"><img [src]="imagen(p)" [alt]="p.nombre" loading="lazy"></div>
+            <div class="name">{{ p.nombre }}</div>
+            <div class="price">S/ {{ p.precio | number:'1.2-2' }}</div>
+            <div class="sold">{{ stock(p.id) }} en stock</div>
+          </a>
+        } @empty {
+          <div class="empty" style="grid-column:1/-1"><span class="big">📦</span>Sin productos registrados.</div>
+        }
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Últimas ventas <span>ms-venta · MongoDB</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Producto</th><th>Cliente</th><th class="num">Total</th><th>Pago</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+            @for (v of ultimasVentas(); track v.id) {
+              <tr>
+                <td>
+                  <div class="cellprod">
+                    @if (v.detalles?.length) {
+                      <div class="thumb sm"><img [src]="imagen({ id: v.detalles[0].productoId, nombre: v.detalles[0].nombreProducto })" alt=""></div>
+                      <div>
+                        {{ v.detalles[0].nombreProducto }}
+                        <small>{{ fechaCorta(v.fecha) }} · {{ hora(v.fecha) }}</small>
+                      </div>
+                    }
+                  </div>
+                </td>
+                <td>{{ v.clienteNombre }}</td>
+                <td class="num">S/ {{ v.total | number:'1.2-2' }}</td>
+                <td><span class="badge muted">{{ v.metodoPago }}</span></td>
+                <td><span class="badge ok">{{ v.estado }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5"><div class="empty"><span class="big">🧾</span>Aún no hay ventas registradas.</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="mt" style="text-align:right">
+        <a class="btn ghost sm" routerLink="/ventas">Registrar venta →</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <h2>Alertas de inventario <span>ms-inventario · MySQL</span></h2>
+      @for (a of alertas(); track a.id) {
+        <div class="alert">
+          <div class="l">
+            <div class="thumb sm"><img [src]="imagen({ id: a.productoId, nombre: a.nombreProducto })" alt=""></div>
+            <div>
+              {{ a.nombreProducto }}
+              <small>Stock mínimo: {{ a.stockMinimo }}</small>
+            </div>
+          </div>
+          <span class="badge" [class.bad]="a.stock === 0" [class.warn]="a.stock > 0">{{ a.stock }} und.</span>
+        </div>
+      } @empty {
+        <div class="empty"><span class="big">✅</span>Todo el inventario está por encima del mínimo.</div>
+      }
+      <div class="mt" style="text-align:right">
+        <a class="btn ghost sm" routerLink="/inventario">Ver inventario →</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Movimientos de caja <span>ms-caja · MariaDB</span></h2>
+      @for (m of ultimosMovimientos(); track m.id) {
+        <div class="mov">
+          <div>
+            {{ m.concepto }}
+            <small>{{ fechaCorta(m.fecha) }} · {{ hora(m.fecha) }} · {{ m.referencia || 'sin referencia' }}</small>
+          </div>
+          <span [class.ing]="m.tipo === 'INGRESO'" [class.egr]="m.tipo === 'EGRESO'">
+            {{ m.tipo === 'INGRESO' ? '+' : '−' }} S/ {{ m.monto | number:'1.2-2' }}
+          </span>
+        </div>
+      } @empty {
+        <div class="empty"><span class="big">🏦</span>Sin movimientos de caja.</div>
+      }
+      <div class="mt" style="text-align:right">
+        <a class="btn ghost sm" routerLink="/caja">Ir a caja →</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Arquitectura <span>persistencia políglota</span></h2>
+      <div class="detalle-mini" style="background:#fff">
+        <div><span>👤 Clientes</span><span class="badge muted">MariaDB</span></div>
+        <div><span>🚚 Proveedores</span><span class="badge muted">PostgreSQL</span></div>
+        <div><span>📦 Productos</span><span class="badge muted">MySQL</span></div>
+        <div><span>🏬 Inventario</span><span class="badge muted">MySQL 9.3</span></div>
+        <div><span>🛒 Compras</span><span class="badge muted">PostgreSQL</span></div>
+        <div><span>💰 Ventas</span><span class="badge muted">MongoDB</span></div>
+        <div><span>🏦 Caja</span><span class="badge muted">MariaDB</span></div>
+      </div>
+    </div>
+  </div>
+</div>

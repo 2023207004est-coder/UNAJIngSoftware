@@ -1,0 +1,100 @@
+<div class="page-head">
+  <div>
+    <h1>Proveedores</h1>
+    <p>Fuente de abastecimiento para las compras · persistencia en <strong>PostgreSQL</strong> (ms-proveedor).</p>
+  </div>
+  <span class="chip-info">🚚 {{ proveedores().length }} proveedores</span>
+</div>
+
+<div class="split">
+  <section class="card sticky">
+    <h2>
+      {{ editandoId() ? 'Editar proveedor' : 'Nuevo proveedor' }}
+      @if (editandoId()) {
+        <button class="btn ghost sm" type="button" (click)="cancelar()">Cancelar</button>
+      }
+    </h2>
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="stack" novalidate>
+      <label class="field">
+        Razón social
+        <input formControlName="nombre" placeholder="Distribuidora Sur S.A.C." autocomplete="off">
+      </label>
+      <label class="field">
+        RUC
+        <input formControlName="ruc" placeholder="20512345678" autocomplete="off">
+      </label>
+      <div class="row-2">
+        <label class="field">
+          Email
+          <input formControlName="email" type="email" placeholder="ventas@proveedor.com" autocomplete="off">
+        </label>
+        <label class="field">
+          Teléfono
+          <input formControlName="telefono" placeholder="(01) 555-1234" autocomplete="off">
+        </label>
+      </div>
+      <label class="field">
+        Dirección
+        <input formControlName="direccion" placeholder="Av. Industrial 456" autocomplete="off">
+      </label>
+      <button class="btn grad" type="submit" [disabled]="form.invalid">
+        {{ editandoId() ? 'Guardar cambios' : 'Registrar proveedor' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2 style="margin:0">Listado de proveedores</h2>
+      <div class="grow"></div>
+      <input
+        class="search"
+        type="search"
+        placeholder="Buscar por razón social o RUC…"
+        [value]="busqueda()"
+        (input)="busqueda.set($any($event.target).value)">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Proveedor</th>
+            <th>RUC</th>
+            <th>Contacto</th>
+            <th>Dirección</th>
+            <th style="width:120px">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of filtrados(); track p.id) {
+            <tr>
+              <td>
+                <strong>{{ p.nombre }}</strong>
+                <div class="hint">#{{ p.id }}</div>
+              </td>
+              <td class="mono">{{ p.ruc }}</td>
+              <td>
+                <div>{{ p.email || '—' }}</div>
+                <div class="hint">{{ p.telefono || 'Sin teléfono' }}</div>
+              </td>
+              <td>{{ p.direccion || '—' }}</td>
+              <td>
+                <div class="acciones">
+                  <button class="btn ghost sm" type="button" (click)="editar(p)">Editar</button>
+                  <button class="btn peligro sm" type="button" (click)="eliminar(p)">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">
+                <div class="empty"><span class="big">🚚</span>Sin proveedores registrados todavía.</div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

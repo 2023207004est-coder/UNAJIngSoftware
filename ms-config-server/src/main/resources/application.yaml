@@ -15,3 +15,5 @@ spring:
           uri: https://github.com/2023207004est-coder/UNAJIngSoftware.git
           searchPaths: config-data
           default-label: main
+          timeout: 60
+          clone-on-start: true

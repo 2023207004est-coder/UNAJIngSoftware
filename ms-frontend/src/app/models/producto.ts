@@ -5,5 +5,6 @@ export interface Producto {
   nombre: string;
   precio: number;
   categoriaId: number;
+  imagenUrl?: string | null;
   categoria?: Categoria;
 }

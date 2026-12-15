@@ -1,56 +1,115 @@
-<section class="card">
-  <h2>{{ editandoId() ? 'Editar producto' : 'Nuevo producto' }}</h2>
-  <form [formGroup]="form" (ngSubmit)="guardar()" class="form">
-    <label>
-      Nombre
-      <input formControlName="nombre" placeholder="Ej. Refrigeradora">
-    </label>
-    <label>
-      Precio
-      <input type="number" step="0.01" formControlName="precio">
-    </label>
-    <label>
-      Categoría
-      <select formControlName="categoriaId">
-        <option [ngValue]="0" disabled>Seleccione</option>
+<div class="page-head">
+  <div>
+    <h1>Productos</h1>
+    <p>Catálogo comercial con imágenes · persistencia en <strong>MySQL</strong> (ms-producto).</p>
+  </div>
+  <span class="chip-info">📦 {{ productos().length }} productos</span>
+</div>
+
+<div class="split">
+  <section class="card sticky">
+    <h2>
+      {{ editandoId() ? 'Editar producto' : 'Nuevo producto' }}
+      @if (editandoId()) {
+        <button class="btn ghost sm" type="button" (click)="cancelar()">Cancelar</button>
+      }
+    </h2>
+
+    <div class="thumb lg mb">
+      <img [src]="form.controls.imagenUrl.value || 'img/refrigeradora.jpg'" alt="Vista previa del producto">
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="stack" novalidate>
+      <label class="field">
+        Nombre del producto
+        <input formControlName="nombre" placeholder="Refrigeradora 250L" autocomplete="off">
+      </label>
+      <div class="row-2">
+        <label class="field">
+          Precio (S/)
+          <input formControlName="precio" type="number" min="0.1" step="0.1">
+        </label>
+        <label class="field">
+          Categoría
+          <select formControlName="categoriaId">
+            <option [ngValue]="0" disabled>Seleccione…</option>
+            @for (c of categorias(); track c.id) {
+              <option [ngValue]="c.id">{{ c.nombre }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        Imagen (URL o ruta)
+        <input formControlName="imagenUrl" placeholder="img/refrigeradora.jpg" autocomplete="off">
+        <small>Puede escribir una URL de internet o elegir una foto real del catálogo.</small>
+      </label>
+
+      <div class="field">
+        Galería de fotos
+        <div class="gallery">
+          @for (g of galeria; track g.url) {
+            <button
+              type="button"
+              [class.sel]="form.controls.imagenUrl.value === g.url"
+              [title]="g.nombre"
+              (click)="seleccionarImagen(g.url)">
+              <img [src]="g.url" [alt]="g.nombre">
+            </button>
+          }
+        </div>
+      </div>
+
+      <button class="btn grad" type="submit" [disabled]="form.invalid">
+        {{ editandoId() ? 'Guardar cambios' : 'Registrar producto' }}
+      </button>
+    </form>
+  </section>
+
+  <section>
+    <div class="toolbar">
+      <input
+        class="search"
+        type="search"
+        placeholder="Buscar producto por nombre…"
+        [value]="busqueda()"
+        (input)="busqueda.set($any($event.target).value)">
+      <select
+        class="search"
+        style="max-width:200px"
+        [value]="categoriaFiltro()"
+        (change)="categoriaFiltro.set(+$any($event.target).value)">
+        <option value="0">Todas las categorías</option>
         @for (c of categorias(); track c.id) {
-          <option [ngValue]="c.id">{{ c.nombre }}</option>
+          <option [value]="c.id">{{ c.nombre }}</option>
         }
       </select>
-    </label>
-    @if (form.touched && form.invalid) {
-      <small class="error">Complete nombre, precio mayor a 0 y categoría</small>
-    }
-    <div class="acciones">
-      <button type="submit">{{ editandoId() ? 'Actualizar' : 'Guardar' }}</button>
-      @if (editandoId()) {
-        <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
+      <div class="grow"></div>
+      <span class="hint">{{ filtrados().length }} resultado(s)</span>
+    </div>
+
+    <div class="product-grid">
+      @for (p of filtrados(); track p.id) {
+        <article class="prod">
+          <div class="thumb lg"><img [src]="imagen(p)" [alt]="p.nombre" loading="lazy"></div>
+          @if (stock(p) !== null) {
+            <span class="badge" [class.ok]="stock(p)! > 5" [class.warn]="stock(p)! > 0 && stock(p)! <= 5" [class.bad]="stock(p) === 0">
+              Stock: {{ stock(p) }}
+            </span>
+          }
+          <div class="name">{{ p.nombre }}</div>
+          <div class="price">S/ {{ p.precio | number:'1.2-2' }}</div>
+          <div class="sold">{{ nombreCategoria(p.categoriaId) }}</div>
+          <div class="acciones">
+            <button class="btn ghost sm" type="button" (click)="editar(p)">Editar</button>
+            <button class="btn peligro sm" type="button" (click)="eliminar(p)">Eliminar</button>
+          </div>
+        </article>
+      } @empty {
+        <div class="card" style="grid-column:1/-1">
+          <div class="empty"><span class="big">📦</span>No hay productos que coincidan con el filtro.</div>
+        </div>
       }
     </div>
-  </form>
-</section>
-
-<section class="card">
-  <h2>Productos</h2>
-  <table>
-    <thead>
-      <tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Categoría</th><th></th></tr>
-    </thead>
-    <tbody>
-      @for (p of productos(); track p.id) {
-        <tr>
-          <td>{{ p.id }}</td>
-          <td>{{ p.nombre }}</td>
-          <td>{{ p.precio | number: '1.2-2' }}</td>
-          <td>{{ p.categoria?.nombre }}</td>
-          <td class="acciones">
-            <button class="secundario" (click)="editar(p)">Editar</button>
-            <button class="peligro" (click)="eliminar(p)">Eliminar</button>
-          </td>
-        </tr>
-      } @empty {
-        <tr><td colspan="5">No hay productos registrados</td></tr>
-      }
-    </tbody>
-  </table>
-</section>
+  </section>
+</div>

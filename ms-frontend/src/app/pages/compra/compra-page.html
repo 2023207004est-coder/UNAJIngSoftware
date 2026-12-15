@@ -1,0 +1,153 @@
+<div class="page-head">
+  <div>
+    <h1>Compras</h1>
+    <p>Registrar compras a proveedores · persistencia en <strong>PostgreSQL</strong> (ms-compra) con orquestación a inventario y caja.</p>
+  </div>
+  <span class="chip-info">🛒 Total del mes: S/ {{ totalMes() | number:'1.2-2' }}</span>
+</div>
+
+<section class="card mb">
+  <h2>Nueva compra <span>al registrar: aumenta el inventario y disminuye la caja</span></h2>
+  <form [formGroup]="form" (ngSubmit)="registrar()" novalidate>
+    <div class="row-2" style="max-width:720px">
+      <label class="field">
+        Proveedor
+        <select formControlName="proveedorId">
+          <option [ngValue]="0" disabled>Seleccione un proveedor…</option>
+          @for (p of proveedores(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nombre }} — RUC {{ p.ruc }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Método de pago
+        <select formControlName="metodoPago">
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="TARJETA">Tarjeta</option>
+          <option value="TRANSFERENCIA">Transferencia</option>
+          <option value="YAPE">Yape / Plin</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="table-wrap mt">
+      <table>
+        <thead>
+          <tr>
+            <th style="min-width:240px">Producto</th>
+            <th style="width:110px">Cantidad</th>
+            <th style="width:150px">Costo unit. (S/)</th>
+            <th class="num" style="width:120px">Subtotal</th>
+            <th style="width:60px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of lineas(); track $index; let i = $index) {
+            <tr>
+              <td>
+                <select
+                  [value]="l.productoId"
+                  (change)="cambiarProducto(i, $any($event.target).value)"
+                  style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit">
+                  <option value="0" disabled>Seleccione un producto…</option>
+                  @for (p of productos(); track p.id) {
+                    <option [value]="p.id">{{ p.nombre }} — S/ {{ p.precio | number:'1.2-2' }}</option>
+                  }
+                </select>
+              </td>
+              <td>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  [value]="l.cantidad"
+                  (input)="cambiarCantidad(i, $any($event.target).value)"
+                  style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit">
+              </td>
+              <td>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [value]="l.precioUnitario"
+                  (input)="cambiarPrecio(i, $any($event.target).value)"
+                  style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit">
+              </td>
+              <td class="num">S/ {{ subtotal(l) | number:'1.2-2' }}</td>
+              <td>
+                <button class="btn peligro sm" type="button" title="Quitar" (click)="quitarLinea(i)">✕</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="toolbar mt" style="margin-bottom:0">
+      <button class="btn secundario" type="button" (click)="agregarLinea()">+ Agregar producto</button>
+      <div class="grow"></div>
+      <div class="totales" style="padding:0">
+        <div>
+          <div class="label">Total de la compra</div>
+          <div class="total">S/ {{ total() | number:'1.2-2' }}</div>
+        </div>
+      </div>
+      <button class="btn grad" type="submit" [disabled]="guardando()">
+        {{ guardando() ? 'Registrando…' : 'Registrar compra' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Historial de compras <span>{{ compras().length }} registros</span></h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Proveedor</th>
+          <th>Pago</th>
+          <th class="num">Ítems</th>
+          <th class="num">Total</th>
+          <th>Estado</th>
+          <th>Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of compras(); track c.id) {
+          <tr>
+            <td class="mono">
+              {{ fecha(c.fecha) }}
+              <div class="hint">C-{{ c.id }}</div>
+            </td>
+            <td><strong>{{ c.proveedorNombre }}</strong></td>
+            <td><span class="badge info">{{ c.metodoPago }}</span></td>
+            <td class="num">{{ c.detalles?.length || 0 }}</td>
+            <td class="num"><strong>S/ {{ c.total | number:'1.2-2' }}</strong></td>
+            <td><span class="badge ok">{{ c.estado }}</span></td>
+            <td>
+              <details>
+                <summary>Ver ítems</summary>
+                <div class="detalle-mini">
+                  @for (d of c.detalles; track d.productoId) {
+                    <div>
+                      <span>{{ d.cantidad }} × {{ d.nombreProducto }}</span>
+                      <span>S/ {{ d.subtotal | number:'1.2-2' }}</span>
+                    </div>
+                  }
+                </div>
+              </details>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7">
+              <div class="empty"><span class="big">🛒</span>Sin compras registradas todavía.</div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

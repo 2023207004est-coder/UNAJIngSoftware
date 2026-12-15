@@ -1,10 +1,45 @@
-<header class="barra">
-  <strong>Microservicios · Frontend</strong>
-  <nav>
-    <a routerLink="/categorias" routerLinkActive="activo">Categorías</a>
-    <a routerLink="/productos" routerLinkActive="activo">Productos</a>
-  </nav>
-</header>
+<div class="app-shell">
+  <div class="overlay" [class.show]="menuAbierto()" (click)="cerrarMenu()"></div>
+
+  <aside class="sidebar" [class.open]="menuAbierto()">
+    <div class="brand">Gestión Comercial<small>Microservicios · UNAJ</small></div>
+    <nav class="nav">
+      @for (item of menu; track item.ruta) {
+        <a
+          [routerLink]="item.ruta"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.exacto }"
+          (click)="cerrarMenu()">
+          <span class="ico">{{ item.ico }}</span> {{ item.nombre }}
+        </a>
+      }
+    </nav>
+    <div class="foot">
+      Guía 5 · Persistencia políglota<br>
+      <a routerLink="/categorias" (click)="cerrarMenu()">Categorías (CRUD base)</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="izq">
+        <button class="menu-btn" type="button" aria-label="Abrir menú" (click)="alternarMenu()">☰</button>
+        <div>
+          <div class="titulo">Sistema de Gestión Comercial</div>
+          <div class="fecha">{{ hoy | date:'EEEE d MMMM yyyy' }}</div>
+        </div>
+      </div>
+      <div class="der">
+        <span class="estado"><i></i> <span>Servicios en línea</span></span>
+        <span>Gateway 8080</span>
+      </div>
+    </header>
+
+    <main class="page">
+      <router-outlet />
+    </main>
+  </div>
+</div>
 
 @if (loading.cargando()) {
   <div class="cargando">Cargando…</div>
@@ -15,7 +50,3 @@
     {{ n.mensaje }}
   </div>
 }
-
-<main class="contenido">
-  <router-outlet />
-</main>

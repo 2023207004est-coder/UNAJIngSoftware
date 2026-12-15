@@ -1,0 +1,138 @@
+<div class="page-head">
+  <div>
+    <h1>Inventario</h1>
+    <p>Stock por producto con alertas de reposición · persistencia en <strong>MySQL 9.3</strong> (ms-inventario).</p>
+  </div>
+  <span class="chip-info">🏬 {{ totalUnidades() }} unidades en total</span>
+</div>
+
+<div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kpi blue">
+    <div class="label">Productos controlados <span class="dot">📦</span></div>
+    <div class="value">{{ inventarios().length }}</div>
+    <div class="sub">registros de inventario</div>
+  </div>
+  <div class="kpi green">
+    <div class="label">Unidades disponibles <span class="dot">🏬</span></div>
+    <div class="value">{{ totalUnidades() }}</div>
+    <div class="sub">suma de todo el stock</div>
+  </div>
+  <div class="kpi red">
+    <div class="label">Stock bajo <span class="dot">⚠️</span></div>
+    <div class="value">{{ alertas().length }}</div>
+    <div class="sub">productos por reponer</div>
+  </div>
+</div>
+
+<div class="split">
+  <section class="card sticky">
+    <h2>
+      {{ editandoId() ? 'Editar inventario' : 'Registrar stock' }}
+      @if (editandoId()) {
+        <button class="btn ghost sm" type="button" (click)="cancelar()">Cancelar</button>
+      }
+    </h2>
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="stack" novalidate>
+      <label class="field">
+        Producto
+        <select formControlName="productoId" (change)="cambiarProducto()">
+          <option [ngValue]="0" disabled>Seleccione un producto…</option>
+          @for (p of productos(); track p.id) {
+            <option [ngValue]="p.id">{{ p.nombre }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Nombre en inventario
+        <input formControlName="nombreProducto" placeholder="Se completa al elegir el producto">
+      </label>
+      <div class="row-2">
+        <label class="field">
+          Stock actual
+          <input formControlName="stock" type="number" min="0" step="1">
+        </label>
+        <label class="field">
+          Stock mínimo
+          <input formControlName="stockMinimo" type="number" min="0" step="1">
+        </label>
+      </div>
+      <button class="btn grad" type="submit" [disabled]="form.invalid">
+        {{ editandoId() ? 'Guardar cambios' : 'Registrar stock' }}
+      </button>
+      <p class="hint">Las entradas y salidas también se generan automáticamente al registrar compras y ventas.</p>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <h2 style="margin:0">Stock por producto</h2>
+      <div class="grow"></div>
+      <input
+        class="search"
+        type="search"
+        placeholder="Buscar en inventario…"
+        [value]="busqueda()"
+        (input)="busqueda.set($any($event.target).value)">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Nivel de stock</th>
+            <th class="num">Stock</th>
+            <th class="num">Mínimo</th>
+            <th>Estado</th>
+            <th style="width:210px">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of filtrados(); track i.id) {
+            <tr>
+              <td>
+                <div class="cellprod">
+                  <div class="thumb sm"><img [src]="imagen(i)" [alt]="i.nombreProducto" loading="lazy"></div>
+                  <div>
+                    {{ i.nombreProducto }}
+                    <small>Producto #{{ i.productoId }}</small>
+                  </div>
+                </div>
+              </td>
+              <td style="min-width:120px">
+                <div class="bar-track">
+                  <div class="bar-fill" [class.low]="i.stock <= i.stockMinimo" [style.width.%]="porcentaje(i)"></div>
+                </div>
+              </td>
+              <td class="num"><strong>{{ i.stock }}</strong></td>
+              <td class="num">{{ i.stockMinimo }}</td>
+              <td>
+                @if (i.stock === 0) {
+                  <span class="badge bad">Agotado</span>
+                } @else if (i.stock <= i.stockMinimo) {
+                  <span class="badge warn">Reponer</span>
+                } @else {
+                  <span class="badge ok">Disponible</span>
+                }
+              </td>
+              <td>
+                <div class="acciones">
+                  <button class="btn ghost sm" type="button" (click)="entrada(i)">+ Entrada</button>
+                  <button class="btn secundario sm" type="button" (click)="salida(i)">− Salida</button>
+                  <button class="btn ghost sm" type="button" (click)="editar(i)">Editar</button>
+                  <button class="btn peligro sm" type="button" (click)="eliminar(i)">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">
+                <div class="empty"><span class="big">🏬</span>No hay registros de inventario.</div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

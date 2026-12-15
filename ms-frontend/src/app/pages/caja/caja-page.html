@@ -1,0 +1,94 @@
+<div class="page-head">
+  <div>
+    <h1>Caja</h1>
+    <p>Saldo y movimientos del negocio · persistencia en <strong>MariaDB</strong> (ms-caja).</p>
+  </div>
+  <span class="chip-info">🏦 {{ movimientos().length }} movimientos</span>
+</div>
+
+<div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kpi green">
+    <div class="label">Saldo disponible <span class="dot">🏦</span></div>
+    <div class="value">S/ {{ saldo().saldo | number:'1.2-2' }}</div>
+    <div class="sub">ingresos − egresos</div>
+  </div>
+  <div class="kpi blue">
+    <div class="label">Total ingresos <span class="dot">⬆️</span></div>
+    <div class="value">S/ {{ saldo().totalIngresos | number:'1.2-2' }}</div>
+    <div class="sub">ventas y depósitos</div>
+  </div>
+  <div class="kpi amber">
+    <div class="label">Total egresos <span class="dot">⬇️</span></div>
+    <div class="value">S/ {{ saldo().totalEgresos | number:'1.2-2' }}</div>
+    <div class="sub">compras y retiros</div>
+  </div>
+</div>
+
+<div class="split">
+  <section class="card sticky">
+    <h2>Registrar movimiento</h2>
+    <form [formGroup]="form" (ngSubmit)="registrar()" class="stack" novalidate>
+      <label class="field">
+        Tipo de movimiento
+        <select formControlName="tipo">
+          <option value="INGRESO">INGRESO (entra dinero)</option>
+          <option value="EGRESO">EGRESO (sale dinero)</option>
+        </select>
+      </label>
+      <label class="field">
+        Monto (S/)
+        <input formControlName="monto" type="number" min="0.01" step="0.01">
+      </label>
+      <label class="field">
+        Concepto
+        <input formControlName="concepto" placeholder="Depósito, retiro, ajuste…" autocomplete="off">
+      </label>
+      <label class="field">
+        Referencia
+        <input formControlName="referencia" placeholder="Opcional: N° operación" autocomplete="off">
+      </label>
+      <button class="btn grad" type="submit" [disabled]="form.invalid">Registrar movimiento</button>
+      <p class="hint">Los egresos se validan contra el saldo disponible. Las compras y ventas mueven la caja automáticamente.</p>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Movimientos recientes <span>ordenados del más nuevo al más antiguo</span></h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Concepto</th>
+            <th>Referencia</th>
+            <th class="num">Monto</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of movimientos(); track m.id) {
+            <tr>
+              <td class="mono">{{ fecha(m.fecha) }}</td>
+              <td>
+                <span class="badge" [class.ok]="m.tipo === 'INGRESO'" [class.bad]="m.tipo === 'EGRESO'">
+                  {{ m.tipo }}
+                </span>
+              </td>
+              <td>{{ m.concepto }}</td>
+              <td class="mono">{{ m.referencia || '—' }}</td>
+              <td class="num" [class.ing]="m.tipo === 'INGRESO'" [class.egr]="m.tipo === 'EGRESO'">
+                {{ m.tipo === 'INGRESO' ? '+' : '−' }} S/ {{ m.monto | number:'1.2-2' }}
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">
+                <div class="empty"><span class="big">🏦</span>Todavía no hay movimientos de caja.</div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
